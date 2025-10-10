@@ -1,4 +1,4 @@
-name: Build Meshtastic Heltec V2
+name: Build Meshtastic Heltec V2_1
 
 on:
   push:
@@ -30,14 +30,14 @@ jobs:
           cd firmware
           git checkout develop   # or 'master' if you prefer stable
 
-      - name: Build Heltec V2 firmware
+      - name: Build Heltec V2_1 firmware
         run: |
           cd firmware
-          pio run -e heltec-v2_0
+          pio run -e heltec-v2_1
 
       - name: Upload firmware binaries
         uses: actions/upload-artifact@v4
         with:
-          name: heltec-v2-firmware
+          name: heltec-v2_1-firmware
           path: |
-            firmware/.pio/build/heltec-v2_0/firmware*.bin
+            firmware/.pio/build/heltec-v2_1/firmware*.bin
