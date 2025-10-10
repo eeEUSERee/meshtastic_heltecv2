@@ -17,8 +17,15 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: 'pip' 
       
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-platformio
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
       - name: Cache PlatformIO
         uses: actions/cache@v4
         with:
@@ -75,6 +82,6 @@ jobs:
       - name: Upload firmware binaries
         uses: actions/upload-artifact@v4
         with:
-          name: heltec-v2_1-firmware-${{ github.run_number }}
+          name: heltec-v2_1-firmware
           path: |
             firmware/.pio/build/heltec-v2_1/firmware*.bin
