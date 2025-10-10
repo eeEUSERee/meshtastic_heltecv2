@@ -1,5 +1,4 @@
 name: Build Meshtastic Heltec V2_1
-
 on:
   push:
     branches: [ main ]
@@ -13,31 +12,69 @@ jobs:
     steps:
       - name: Checkout this repo
         uses: actions/checkout@v4
-
+      
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
+          cache: 'pip' 
+      
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio/.cache
+            ~/.platformio/packages
+            ~/.platformio/platforms
+          key: ${{ runner.os }}-pio-${{ hashFiles('**/platformio.ini') }}
+          restore-keys: |
+            ${{ runner.os }}-pio-
+      
+      - name: Cache Meshtastic firmware repo
+        id: cache-firmware-repo
+        uses: actions/cache@v4
+        with:
+          path: firmware
+          key: meshtastic-firmware-${{ github.run_id }}
+          restore-keys: |
+            meshtastic-firmware-
+      
       - name: Install PlatformIO
         run: |
           pip install -U pip
           pip install platformio
-
-      - name: Fetch Meshtastic firmware
+      
+      - name: Fetch or update Meshtastic firmware
+        if: steps.cache-firmware-repo.outputs.cache-hit != 'true'
         run: |
-          git clone --depth=1 --recurse-submodules https://github.com/meshtastic/firmware.git
+          if [ -d "firmware" ]; then
+            cd firmware
+            git pull --recurse-submodules
+          else
+            git clone --depth=1 --recurse-submodules https://github.com/meshtastic/firmware.git
+          fi
           cd firmware
           git checkout develop   # or 'master' if you prefer stable
-
+      
+      - name: Cache PlatformIO build
+        uses: actions/cache@v4
+        with:
+          path: |
+            firmware/.pio/build
+            firmware/.pio/libdeps
+          key: ${{ runner.os }}-pio-build-heltec-v2_1-${{ hashFiles('firmware/platformio.ini', 'firmware/src/**', 'firmware/lib/**') }}
+          restore-keys: |
+            ${{ runner.os }}-pio-build-heltec-v2_1-
+            ${{ runner.os }}-pio-build-
+      
       - name: Build Heltec V2_1 firmware
         run: |
           cd firmware
           pio run -e heltec-v2_1
-
+      
       - name: Upload firmware binaries
         uses: actions/upload-artifact@v4
         with:
-          name: heltec-v2_1-firmware
+          name: heltec-v2_1-firmware-${{ github.run_number }}
           path: |
             firmware/.pio/build/heltec-v2_1/firmware*.bin
