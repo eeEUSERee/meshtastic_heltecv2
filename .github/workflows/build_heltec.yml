@@ -18,6 +18,7 @@ jobs:
         with:
           python-version: "3.11"
       
+      # Кэширование pip вручную
       - name: Cache pip
         uses: actions/cache@v4
         with:
@@ -25,7 +26,8 @@ jobs:
           key: ${{ runner.os }}-pip-platformio
           restore-keys: |
             ${{ runner.os }}-pip-
-
+      
+      # Кэширование PlatformIO Core и пакетов
       - name: Cache PlatformIO
         uses: actions/cache@v4
         with:
@@ -37,32 +39,38 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-pio-
       
-      - name: Cache Meshtastic firmware repo
-        id: cache-firmware-repo
-        uses: actions/cache@v4
-        with:
-          path: firmware
-          key: meshtastic-firmware-${{ github.run_id }}
-          restore-keys: |
-            meshtastic-firmware-
-      
       - name: Install PlatformIO
         run: |
           pip install -U pip
           pip install platformio
       
+      # Кэширование репозитория Meshtastic
+      - name: Cache Meshtastic firmware repo
+        id: cache-firmware-repo
+        uses: actions/cache@v4
+        with:
+          path: firmware
+          key: meshtastic-firmware-${{ hashFiles('.github/workflows/**') }}-${{ github.run_number }}
+          restore-keys: |
+            meshtastic-firmware-${{ hashFiles('.github/workflows/**') }}-
+            meshtastic-firmware-
+      
       - name: Fetch or update Meshtastic firmware
-        if: steps.cache-firmware-repo.outputs.cache-hit != 'true'
         run: |
           if [ -d "firmware" ]; then
+            echo "Firmware directory exists, updating..."
             cd firmware
+            git fetch --depth=1
             git pull --recurse-submodules
+            git checkout develop
           else
+            echo "Cloning firmware repository..."
             git clone --depth=1 --recurse-submodules https://github.com/meshtastic/firmware.git
+            cd firmware
+            git checkout develop
           fi
-          cd firmware
-          git checkout develop   # or 'master' if you prefer stable
       
+      # Кэширование build артефактов PlatformIO
       - name: Cache PlatformIO build
         uses: actions/cache@v4
         with:
